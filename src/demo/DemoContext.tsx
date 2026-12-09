@@ -4,7 +4,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useRef, us
 import { ACTIVE_TENANT_KEY } from "@/lib/activeTenant";
 import { CHAVE_DA_DEMO, mudouAlemDoAcesso, recomecarDemo } from "./armazenamento";
 import { FaixaDaDemo } from "./FaixaDaDemo";
-import { JornadaDaDemo } from "./jornada";
+import { JornadaDaDemo, marcarRemontagemDasTelas } from "./jornada";
 
 // Dentro de /demo as telas do CRM com login são as mesmas; este contexto só avisa o que muda
 // ao redor delas (menu, sessão). Vem do layout da demo, e não do endereço, para o servidor e o
@@ -27,16 +27,25 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [leitura, setLeitura] = useState(0);
   const recomecar = useCallback(() => {
     recomecarDemo();
+    marcarRemontagemDasTelas(true);
     setLeitura((n) => n + 1);
   }, []);
 
   useEffect(() => {
     const aoGravarEmOutraAba = (evento: StorageEvent) => {
-      if (evento.key === null || (evento.key === CHAVE_DA_DEMO && mudouAlemDoAcesso(evento))) setLeitura((n) => n + 1);
+      if (evento.key === null || (evento.key === CHAVE_DA_DEMO && mudouAlemDoAcesso(evento))) {
+        marcarRemontagemDasTelas(true);
+        setLeitura((n) => n + 1);
+      }
     };
     window.addEventListener("storage", aoGravarEmOutraAba);
     return () => window.removeEventListener("storage", aoGravarEmOutraAba);
   }, []);
+
+  // As telas remontadas já rodaram os efeitos delas (os filhos vêm antes do pai): a remontagem acabou.
+  useEffect(() => {
+    marcarRemontagemDasTelas(false);
+  }, [leitura]);
 
   // O TenantProvider grava a empresa da demo em sessionStorage "active-tenant". Ao sair de
   // /demo ela é devolvida ao que era, para o CRM com login não herdar a empresa da demo.

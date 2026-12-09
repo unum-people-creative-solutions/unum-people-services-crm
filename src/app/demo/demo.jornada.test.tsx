@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { StrictMode, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -360,12 +361,92 @@ describe('jornada da demo: cada gesto emite o seu evento', () => {
     expect(await eventosEnviados()).toEqual([so('crm_demo_funil_salvo')]);
   });
 
-  it('[C21] abrir as abas Google Agenda e Google Ads emite um crm_demo_integracao_aberta por aba, 2 no total', async () => {
+  it('[C21] chegar em /demo/configuracoes emite um crm_demo_integracao_aberta: a aba Google Ads já chega aberta', async () => {
+    montarConfiguracoes();
+    expect(await screen.findByRole('tab', { name: /Google Ads/ })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(rede.envios.length).toBeGreaterThan(0));
+    expect((await rede.eventos()).map(({ nome, caminho }) => ({ nome, caminho }))).toEqual([so('crm_demo_aberta'), so('crm_demo_integracao_aberta')]);
+  });
+
+  it('[C21] trocar para a Google Agenda e voltar à Google Ads emite um crm_demo_integracao_aberta por troca, 2 no total', async () => {
     const user = userEvent.setup();
     await abrirConfiguracoes();
     await abrirAbaDeConfiguracoes(user, 'Google Agenda');
     await abrirAbaDeConfiguracoes(user, 'Google Ads');
     expect(await eventosEnviados()).toEqual([so('crm_demo_integracao_aberta'), so('crm_demo_integracao_aberta')]);
+  });
+
+  it('[C21] clicar na aba que já está aberta não emite crm_demo_integracao_aberta, nem na que chegou aberta nem na que o visitante abriu', async () => {
+    const user = userEvent.setup();
+    await abrirConfiguracoes();
+    await abrirAbaDeConfiguracoes(user, 'Google Ads');
+    await abrirAbaDeConfiguracoes(user, 'Google Ads');
+    expect(await eventosEnviados()).toEqual([]);
+    rede.limpar();
+    await abrirAbaDeConfiguracoes(user, 'Google Agenda');
+    await abrirAbaDeConfiguracoes(user, 'Google Agenda');
+    await abrirAbaDeConfiguracoes(user, 'Google Agenda');
+    expect(await eventosEnviados()).toEqual([so('crm_demo_integracao_aberta')]);
+  });
+
+  it('[C48] confirmar Recomeçar com a Google Ads aberta não emite crm_demo_integracao_aberta: a aba só foi desenhada de novo', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await abrirConfiguracoes();
+    await user.click(screen.getByRole('button', { name: 'Recomeçar demonstração' }));
+    expect(await screen.findByRole('tab', { name: /Google Ads/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await eventosEnviados()).toEqual([so('crm_demo_recomecada')]);
+  });
+
+  it('[C48] confirmar Recomeçar com a Google Agenda aberta não emite crm_demo_integracao_aberta pela Google Ads que volta', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await abrirConfiguracoes();
+    await abrirAbaDeConfiguracoes(user, 'Google Agenda');
+    await user.click(screen.getByRole('button', { name: 'Recomeçar demonstração' }));
+    expect(await screen.findByRole('tab', { name: /Google Ads/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await eventosEnviados()).toEqual([so('crm_demo_integracao_aberta'), so('crm_demo_recomecada')]);
+  });
+
+  it('[C48] a gravação vinda de outra aba do navegador, que remonta as telas, não emite crm_demo_integracao_aberta', async () => {
+    await abrirConfiguracoes();
+    const antes = screen.getByRole('tablist', { name: 'Configurações' });
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    });
+    await waitFor(() => expect(screen.getByRole('tablist', { name: 'Configurações' })).not.toBe(antes));
+    expect(await eventosEnviados()).toEqual([]);
+  });
+
+  it('[C49] sair de /demo/configuracoes e voltar emite um crm_demo_integracao_aberta por chegada, 2 no total', async () => {
+    const tela = await abrirConfiguracoes();
+    const com = (filho: ReactNode) => (
+      <AuthGuard>
+        <DemoLayout>{filho}</DemoLayout>
+      </AuthGuard>
+    );
+    tela.rerender(com(<p>fora das configurações</p>));
+    await screen.findByText('fora das configurações');
+    tela.rerender(com(<ConfiguracoesDaDemo />));
+    await screen.findByRole('tablist', { name: 'Configurações' });
+    expect(await eventosEnviados()).toEqual([so('crm_demo_integracao_aberta')]);
+  });
+
+  it('[C49] sob StrictMode (efeitos montados duas vezes) chegar em /demo/configuracoes emite um só crm_demo_integracao_aberta', async () => {
+    nav.pathname = '/demo/configuracoes';
+    window.history.pushState({}, '', '/demo/configuracoes');
+    render(
+      <StrictMode>
+        <AuthGuard>
+          <DemoLayout>
+            <ConfiguracoesDaDemo />
+          </DemoLayout>
+        </AuthGuard>
+      </StrictMode>,
+    );
+    await screen.findByRole('tablist', { name: 'Configurações' });
+    await waitFor(() => expect(rede.envios.length).toBeGreaterThan(0));
+    expect((await rede.nomes()).filter((nome) => nome === 'crm_demo_integracao_aberta')).toEqual(['crm_demo_integracao_aberta']);
   });
 
   it('[C22] confirmar Recomeçar demonstração emite um crm_demo_recomecada', async () => {

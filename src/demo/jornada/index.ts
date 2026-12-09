@@ -1,2 +1,10 @@
 export { JornadaDaDemo } from "./JornadaDaDemo";
-export { emitir, emitirEEnviar, iniciarJornada, reiniciarJornadaParaTeste, type NomeDoEvento } from "./jornada";
+export {
+  emitir,
+  emitirEEnviar,
+  emitirIntegracaoAberta,
+  iniciarJornada,
+  marcarRemontagemDasTelas,
+  reiniciarJornadaParaTeste,
+  type NomeDoEvento,
+} from "./jornada";

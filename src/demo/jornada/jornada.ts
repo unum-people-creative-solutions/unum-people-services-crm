@@ -188,6 +188,22 @@ export function emitir(nome: NomeDoEvento): void {
   }
 }
 
+// O "Recomeçar" e a gravação vinda de outra aba do navegador remontam as telas da demo. O que elas
+// desenham de novo (a aba de integração que volta à Google Ads) não é uma aba que o visitante abriu.
+// A marca vale do pedido de remontagem até o efeito do DemoProvider, que roda depois dos efeitos das
+// telas remontadas.
+let remontandoAsTelas = false;
+
+export function marcarRemontagemDasTelas(remontando: boolean): void {
+  remontandoAsTelas = remontando;
+}
+
+// O visitante passou a ter uma aba de integração aberta em Configurações: a aba que chega aberta ao
+// entrar na página e a aba para a qual ele troca. Clicar na que já está aberta não passa por aqui.
+export function emitirIntegracaoAberta(): void {
+  if (!remontandoAsTelas) emitir("crm_demo_integracao_aberta");
+}
+
 // O gesto que deixa a demo (o link "Conhecer os planos"): o lote sai dentro do clique, antes de o
 // navegador navegar.
 export function emitirEEnviar(nome: NomeDoEvento): void {
@@ -218,6 +234,7 @@ export function iniciarJornada(): () => void {
 
 export function reiniciarJornadaParaTeste(): void {
   geracao += 1;
+  remontandoAsTelas = false;
   removerOuvintes();
   estado = "nova";
   naTela = false;

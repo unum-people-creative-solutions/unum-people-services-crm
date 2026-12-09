@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { CalendarDays, Megaphone, Shield, User, Users } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -12,13 +12,22 @@ import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
 import { useEmDemo } from "@/demo/DemoContext";
 import { IntegracaoDesligada } from "@/demo/planos";
-import { emitir } from "@/demo/jornada";
+import { emitirIntegracaoAberta } from "@/demo/jornada";
 
 export default function SettingsPage() {
   const { session } = useAuthStore();
   // Na demo só há as duas integrações, desligadas: Minha Conta e Equipe não existem sem login.
   const emDemo = useEmDemo();
   const [activeTab, setActiveTab] = useState(emDemo ? "google-ads" : "my-account");
+  // A aba de integração que o visitante já viu abrir nesta página: a aba conta quando passa a estar
+  // aberta (a que chega aberta e a troca de aba), e não a cada clique nela. O ref também segura a
+  // montagem repetida do StrictMode.
+  const integracaoVista = useRef<string | null>(null);
+  useEffect(() => {
+    if (!emDemo || (activeTab !== "google-ads" && activeTab !== "google-agenda") || integracaoVista.current === activeTab) return;
+    integracaoVista.current = activeTab;
+    emitirIntegracaoAberta();
+  }, [emDemo, activeTab]);
   const { pode, podeNoPortal, erro: erroAcessos } = useAcessosDoCRM();
   // gestao-de-acesso-f5 RF-07: a aba Equipe (link para o Portal) aparece para quem gere usuários no Portal, nunca por grupo ou role antigo.
   const podeVerEquipe = !emDemo && (session?.role === "GlobalAdmin" || podeNoPortal("portal.usuarios.gerir"));
@@ -89,7 +98,7 @@ export default function SettingsPage() {
             <button
               role="tab"
               aria-selected={activeTab === "google-ads"}
-              onClick={() => { emitir("crm_demo_integracao_aberta"); setActiveTab("google-ads"); }}
+              onClick={() => setActiveTab("google-ads")}
               className={`flex items-center gap-2 px-4 py-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === "google-ads"
                   ? "border-brand-blue text-brand-blue"
@@ -104,7 +113,7 @@ export default function SettingsPage() {
             <button
               role="tab"
               aria-selected={activeTab === "google-agenda"}
-              onClick={() => { emitir("crm_demo_integracao_aberta"); setActiveTab("google-agenda"); }}
+              onClick={() => setActiveTab("google-agenda")}
               className={`flex items-center gap-2 px-4 py-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === "google-agenda"
                   ? "border-brand-blue text-brand-blue"
