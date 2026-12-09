@@ -1,13 +1,16 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/authStore';
 import { redirectToHostedUI } from '@/lib/pkce';
+import { adaptadorDaInstancia } from '@/demo/adaptador';
 import type { ResumoDeCobranca } from '@/types/cobranca';
 
 // Disparado em window quando a API recusa com 403 { motivo: "cobranca" } (RF2-51).
 export const EVENTO_COBRANCA_BLOQUEADA = 'unum:cobranca-bloqueada';
 
+// Sob /demo quem responde é o módulo local (src/demo/); fora dele, a rede.
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_GATEWAY_URL,
+  adapter: adaptadorDaInstancia(),
 });
 
 api.interceptors.request.use((config) => {
