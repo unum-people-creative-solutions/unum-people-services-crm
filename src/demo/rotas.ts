@@ -126,9 +126,15 @@ function vendasDoMes(dados: DadosDaDemo, mes: string): RespostaDaDemo {
   return ok(vendas);
 }
 
+const LIMITE_DE_LEADS = 200;
+const MENSAGEM_DO_LIMITE = "A demonstração aceita até 200 leads. Use Recomeçar demonstração para limpar.";
+
 function criarLead(dados: DadosDaDemo, corpo: Record<string, unknown>): RespostaDaDemo {
   const invalido = validarLead(corpo, false);
   if (invalido) return invalido;
+  if (dados.leads.length >= LIMITE_DE_LEADS) {
+    return falha(422, { error: "demo_cheia", mensagem: MENSAGEM_DO_LIMITE });
+  }
   const agora = new Date().toISOString();
   const texto = (campo: string) => (typeof corpo[campo] === "string" ? (corpo[campo] as string) : "");
   const lead: LeadDaDemo = {

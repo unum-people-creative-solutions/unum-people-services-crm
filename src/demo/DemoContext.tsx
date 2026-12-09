@@ -1,7 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ACTIVE_TENANT_KEY } from "@/lib/activeTenant";
+import { CHAVE_DA_DEMO, recomecarDemo } from "./armazenamento";
+import { FaixaDaDemo } from "./FaixaDaDemo";
 
 // Dentro de /demo as telas do CRM com login são as mesmas; este contexto só avisa o que muda
 // ao redor delas (menu, sessão). Vem do layout da demo, e não do endereço, para o servidor e o
@@ -12,7 +14,29 @@ export function useEmDemo(): boolean {
   return useContext(DemoContext);
 }
 
+const RecomecarContext = createContext<() => void>(() => {});
+
+export function useRecomecarDemo(): () => void {
+  return useContext(RecomecarContext);
+}
+
 export function DemoProvider({ children }: { children: ReactNode }) {
+  // Trocar a chave remonta as telas, que leem tudo de novo: serve ao Recomeçar e à gravação
+  // vinda de outra aba.
+  const [leitura, setLeitura] = useState(0);
+  const recomecar = useCallback(() => {
+    recomecarDemo();
+    setLeitura((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    const aoGravarEmOutraAba = (evento: StorageEvent) => {
+      if (evento.key === CHAVE_DA_DEMO || evento.key === null) setLeitura((n) => n + 1);
+    };
+    window.addEventListener("storage", aoGravarEmOutraAba);
+    return () => window.removeEventListener("storage", aoGravarEmOutraAba);
+  }, []);
+
   // O TenantProvider grava a empresa da demo em sessionStorage "active-tenant". Ao sair de
   // /demo ela é devolvida ao que era, para o CRM com login não herdar a empresa da demo.
   const anterior = useRef<string | null | undefined>(undefined);
@@ -27,5 +51,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <DemoContext.Provider value={true}>{children}</DemoContext.Provider>;
+  return (
+    <DemoContext.Provider value={true}>
+      <RecomecarContext.Provider value={recomecar}>
+        <FaixaDaDemo />
+        <Fragment key={leitura}>{children}</Fragment>
+      </RecomecarContext.Provider>
+    </DemoContext.Provider>
+  );
 }

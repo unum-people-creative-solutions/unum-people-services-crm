@@ -619,7 +619,9 @@ export const MENSAGEM_SEM_PERMISSAO = 'Você não tem permissão para fazer isso
 
 // 403 com data.permissao preenchida usa a mensagem fixa; o resto mantém o texto padrão.
 export function mensagemDeErro(err: unknown, padrao: string): string {
-  const response = (err as { response?: { status?: number; data?: { permissao?: unknown } } } | null)?.response;
+  const response = (err as { response?: { status?: number; data?: { permissao?: unknown; error?: unknown; mensagem?: unknown } } } | null)?.response;
+  // Demonstração do CRM: a recusa por limite traz a mensagem pronta.
+  if (response?.data?.error === 'demo_cheia' && typeof response.data.mensagem === 'string') return response.data.mensagem;
   const permissao = response?.data?.permissao;
   if (response?.status === 403 && typeof permissao === 'string' && permissao.length > 0) {
     return MENSAGEM_SEM_PERMISSAO;
