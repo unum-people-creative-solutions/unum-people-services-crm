@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { armazenamentoIndisponivel, observarArmazenamento } from "./armazenamento";
 import { useRecomecarDemo } from "./DemoContext";
+import { emitir } from "./jornada";
 import { AVISO_DA_DEMO, ConhecerOsPlanos } from "./planos";
 
 const MENSAGEM_SEM_ARMAZENAMENTO = "Seus testes não ficam salvos neste navegador.";
@@ -18,7 +19,10 @@ export function FaixaDaDemo() {
   }, []);
 
   const aoRecomecar = () => {
-    if (window.confirm("Recomeçar a demonstração? Os dados que você cadastrou serão trocados pelos de exemplo.")) recomecar();
+    if (window.confirm("Recomeçar a demonstração? Os dados que você cadastrou serão trocados pelos de exemplo.")) {
+      emitir("crm_demo_recomecada");
+      recomecar();
+    }
   };
 
   return (
