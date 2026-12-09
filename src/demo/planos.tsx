@@ -4,7 +4,7 @@ import { emitirEEnviar } from "./jornada";
 
 // Textos e link da demonstração que levam aos planos (spec crm-demonstracao, S5).
 export const URL_DOS_PLANOS = "https://unumpeople.app/crm#plano";
-export const AVISO_DA_DEMO = "Você está numa demonstração. O que você cadastrar fica só neste navegador.";
+export const AVISO_DA_DEMO = "Você está numa demonstração. O que você cadastrar fica só neste navegador e é apagado 7 dias depois do seu último acesso.";
 export const TEXTO_GOOGLE_AGENDA_DA_DEMO =
   "Na versão completa, o CRM leva seus agendamentos para o seu Google Agenda e avisa quando o horário já está ocupado.";
 export const TEXTO_GOOGLE_ADS_DA_DEMO =
