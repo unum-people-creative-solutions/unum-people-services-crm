@@ -12,6 +12,7 @@ import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
 import { useEmDemo } from "@/demo/DemoContext";
 import { IntegracaoDesligada } from "@/demo/planos";
+import { emitir } from "@/demo/jornada";
 
 export default function SettingsPage() {
   const { session } = useAuthStore();
@@ -88,7 +89,7 @@ export default function SettingsPage() {
             <button
               role="tab"
               aria-selected={activeTab === "google-ads"}
-              onClick={() => setActiveTab("google-ads")}
+              onClick={() => { emitir("crm_demo_integracao_aberta"); setActiveTab("google-ads"); }}
               className={`flex items-center gap-2 px-4 py-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === "google-ads"
                   ? "border-brand-blue text-brand-blue"
@@ -103,7 +104,7 @@ export default function SettingsPage() {
             <button
               role="tab"
               aria-selected={activeTab === "google-agenda"}
-              onClick={() => setActiveTab("google-agenda")}
+              onClick={() => { emitir("crm_demo_integracao_aberta"); setActiveTab("google-agenda"); }}
               className={`flex items-center gap-2 px-4 py-3 font-bold text-sm border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === "google-agenda"
                   ? "border-brand-blue text-brand-blue"

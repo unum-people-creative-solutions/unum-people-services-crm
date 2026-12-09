@@ -17,6 +17,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
 import { useEmDemo } from "@/demo/DemoContext";
+import { emitir } from "@/demo/jornada";
 import { AUTOR_DA_DEMO } from "@/demo/exemplo";
 import { Plus, X, LogOut, Settings, DollarSign, AlertCircle, Calendar, Eye, EyeOff, Users, Edit2, Mail, Phone, User, Search, TrendingUp, RefreshCw, HelpCircle, Tag, ExternalLink, LayoutGrid, ArrowRightLeft, MessageCircle, Clock, Trash2, AlertTriangle } from "lucide-react";
 import { logoutFromHostedUI } from "@/lib/pkce";
@@ -526,6 +527,7 @@ function KanbanContent() {
   const handleCreateLead = async (data: LeadFormValues) => {
     try {
       await LeadService.create(data, activeTenantId);
+      emitir("crm_demo_lead_criado");
       setIsModalOpen(false);
       createLeadForm.reset({ origem: origemPadrao });
       loadLeads();
@@ -650,6 +652,7 @@ function KanbanContent() {
     try {
       const rawValue = unmaskCurrency(saleValueMasked);
       await LeadService.addSale(selectedCustomer.id, rawValue, saleDate, activeTenantId);
+      emitir("crm_demo_venda_registrada");
       setIsNewSaleModalOpen(false);
       setSelectedCustomer(null);
       setSaleValueMasked("");
@@ -663,11 +666,13 @@ function KanbanContent() {
     }
   };
 
-  const executeMove = async (draggableId: string, destinationId: string, valor = 0, dataVenda?: string, removerDaAgenda?: boolean) => {
+  // `origemId` é a coluna de onde o card saiu: soltar na mesma coluna não é mover de etapa.
+  const executeMove = async (draggableId: string, destinationId: string, valor = 0, dataVenda?: string, removerDaAgenda?: boolean, origemId?: string) => {
     try {
       // remover_da_agenda só vai quando houve a pergunta do RF-26.
       if (removerDaAgenda === undefined) await LeadService.updateStatus(draggableId, destinationId, valor, dataVenda, activeTenantId);
       else await LeadService.updateStatus(draggableId, destinationId, valor, dataVenda, activeTenantId, removerDaAgenda);
+      if (origemId !== destinationId) emitir("crm_demo_card_movido");
       // Sincroniza com o servidor para pegar dados atualizados
       loadLeads(true);
     } catch (err) {
@@ -691,7 +696,7 @@ function KanbanContent() {
     setIsSubmittingSale(true);
     try {
       const rawValue = unmaskCurrency(saleValueMasked);
-      await executeMove(pendingMove.draggableId, pendingMove.destinationId, rawValue, saleDate);
+      await executeMove(pendingMove.draggableId, pendingMove.destinationId, rawValue, saleDate, undefined, pendingMove.sourceId);
       setIsSaleModalOpen(false);
       setSaleValueMasked("");
       setSaleDate(todayLocalISODate());
@@ -715,7 +720,7 @@ function KanbanContent() {
       await seguirParaColuna({ id: lead.id }, origem, destino);
       return;
     }
-    await executeMove(id, destinoId);
+    await executeMove(id, destinoId, 0, undefined, undefined, origem);
   };
 
   // A flag pode ligar depois da carga: a coluna passa a seguir a data.
@@ -781,7 +786,7 @@ function KanbanContent() {
 
   const seguirParaColuna = async (lead: { id: string }, origem: string, destino: ColunaQuadro, removerDaAgenda?: boolean) => {
     if (!atividadesLigadas || destino.acao === "nenhuma") {
-      await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda);
+      await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda, origem);
       return;
     }
     if (destino.exigencia === "obrigatoria") {
@@ -789,7 +794,7 @@ function KanbanContent() {
       abrirFichaNaAcao(lead, destino);
       return;
     }
-    await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda);
+    await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda, origem);
     abrirFichaNaAcao(lead, destino);
   };
 
@@ -841,7 +846,7 @@ function KanbanContent() {
       await seguirParaColuna(lead as { id: string }, saida.sourceId, destino, remover);
       return;
     }
-    await executeMove(saida.draggableId, saida.destinationId, 0, undefined, remover);
+    await executeMove(saida.draggableId, saida.destinationId, 0, undefined, remover, saida.sourceId);
   };
   const fecharSaidaDaAgenda = () => {
     setSaidaDaAgenda(null);
@@ -916,6 +921,7 @@ function KanbanContent() {
     setErroEditor(null);
     try {
       const salvo = await FunilService.salvar(rascunho.versao, paraPedido(rascunho), activeTenantId);
+      emitir("crm_demo_funil_salvo");
       substituir(salvo);
       setEditando(false);
       setRascunho(null);
@@ -1000,7 +1006,7 @@ function KanbanContent() {
       return;
     }
 
-    await executeMove(draggableId, destination.droppableId);
+    await executeMove(draggableId, destination.droppableId, 0, undefined, undefined, source.droppableId);
   };
 
   const abrirAdiar = (lead: { id: string }) => {
@@ -1297,7 +1303,7 @@ function KanbanContent() {
                                     {!editando && !carregandoAcessos && !erroAcessos && podeVer && (
                                     <div className="absolute top-2 right-2 flex gap-1">
                                       <button 
-                                        onClick={() => handleEditClick(lead)} 
+                                        onClick={() => { emitir("crm_demo_ficha_aberta"); handleEditClick(lead); }}
                                         aria-label={podeEditar ? "Editar lead" : "Ver lead"}
                                         className="p-1.5 text-gray-400 hover:text-brand-blue md:opacity-0 md:group-hover:opacity-100 transition-all bg-gray-50 md:bg-transparent rounded-md active:bg-gray-100"
                                       >
@@ -2092,7 +2098,7 @@ function KanbanContent() {
                         } else if (atividadesLigadas) {
                           void seguirParaColuna(quickMoveLead, quickMoveLead.status, col);
                         } else {
-                          executeMove(quickMoveLead.id, col.id);
+                          executeMove(quickMoveLead.id, col.id, 0, undefined, undefined, quickMoveLead.status);
                         }
                         
                         setIsQuickMoveModalOpen(false);
@@ -2159,6 +2165,7 @@ function KanbanContent() {
                 venda,
               },
             );
+            if (movimento.origem !== movimento.destino) emitir("crm_demo_card_movido");
             setMovimento(null);
             loadLeads(true);
           }}

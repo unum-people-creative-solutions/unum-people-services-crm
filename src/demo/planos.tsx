@@ -1,4 +1,5 @@
 import { CalendarDays, Megaphone } from "lucide-react";
+import { emitirEEnviar } from "./jornada";
 
 // Textos e link da demonstração que levam aos planos (spec crm-demonstracao, S5).
 export const URL_DOS_PLANOS = "https://unumpeople.app/crm#plano";
@@ -13,6 +14,7 @@ export function ConhecerOsPlanos({ className = "" }: { className?: string }) {
   return (
     <a
       href={URL_DOS_PLANOS}
+      onClick={() => emitirEEnviar("crm_demo_planos")}
       className={`inline-flex items-center rounded-md bg-brand-blue px-3 py-1 text-sm font-bold text-white hover:opacity-90 ${className}`}
     >
       Conhecer os planos

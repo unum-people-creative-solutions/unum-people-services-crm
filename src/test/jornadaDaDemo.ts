@@ -35,6 +35,8 @@ export type Rede = {
   beacon: ReturnType<typeof vi.fn>;
   envios: Envio[];
   pedidosDeFlag: Array<{ url: string; init: RequestInit | undefined }>;
+  // Toda URL pedida desde a instalação, de qualquer canal: `limpar` não a apaga.
+  historicoDeUrls: string[];
   // Pedidos que o teste pode olhar por inteiro, de qualquer um dos dois canais.
   todosOsPedidos: Array<{ url: string; init: RequestInit | undefined }>;
   responderFlag: (ligada: boolean) => void;
@@ -56,11 +58,13 @@ export function instalarRede(opcoes: Opcoes = {}): Rede {
 
   const envios: Envio[] = [];
   const pedidosDeFlag: Rede['pedidosDeFlag'] = [];
+  const historicoDeUrls: string[] = [];
   const todosOsPedidos: Rede['todosOsPedidos'] = [];
   let liberarFlag: (ligada: boolean) => void = () => {};
 
   const fetchFalso = vi.fn(async (entrada: unknown, init?: RequestInit) => {
     const url = String(entrada);
+    historicoDeUrls.push(url);
     todosOsPedidos.push({ url, init });
     if (url.endsWith('/public/flags')) {
       pedidosDeFlag.push({ url, init });
@@ -87,6 +91,7 @@ export function instalarRede(opcoes: Opcoes = {}): Rede {
   vi.stubGlobal('fetch', fetchFalso);
 
   const beaconFalso = vi.fn((url: string, dados: Blob) => {
+    historicoDeUrls.push(url);
     todosOsPedidos.push({ url, init: { method: 'POST', body: dados } });
     envios.push({ canal: 'beacon', url, tipo: dados.type, texto: dados.text() });
     if (modoDoBeacon === 'lanca') throw new Error('sendBeacon quebrou');
@@ -105,6 +110,7 @@ export function instalarRede(opcoes: Opcoes = {}): Rede {
     beacon: beaconFalso,
     envios,
     pedidosDeFlag,
+    historicoDeUrls,
     todosOsPedidos,
     responderFlag: (ligada) => liberarFlag(ligada),
     lotes,
