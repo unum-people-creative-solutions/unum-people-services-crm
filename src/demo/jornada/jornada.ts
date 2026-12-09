@@ -29,6 +29,9 @@ const CAMINHO_DA_DEMO = "/demo";
 // A API recusa o lote inteiro com mais de 20 eventos.
 const LIMITE_DO_LOTE = 20;
 const LIMITE_DA_ESPERA = 50;
+// Quanto o link "Conhecer os planos" segura a saída da demo, com a flag ainda sem resposta, para o
+// lote com `crm_demo_planos` sair antes. Passado esse tempo o navegador sai e o evento se perde.
+export const ESPERA_MAXIMA_DA_SAIDA_MS = 1000;
 
 // nova: ninguém abriu a demo nesta carga · esperando: a flag ainda não respondeu (eventos só em
 // memória) · ligada: envia · desligada: não faz nada até a próxima carga.
@@ -42,6 +45,8 @@ let identidade: Identidade | null = null;
 let fila: Item[] = [];
 let espera: Item[] = [];
 let tirarOuvintes: (() => void) | null = null;
+// Cumprida quando a flag respondeu e o que esperou já foi tratado (enviado ou descartado).
+let respostaDaFlag: Promise<void> | null = null;
 
 function baseDaApi(): string {
   return process.env.NEXT_PUBLIC_API_GATEWAY_URL?.replace(/\/+$/, "") ?? "";
@@ -205,14 +210,21 @@ export function emitirIntegracaoAberta(): void {
 }
 
 // O gesto que deixa a demo (o link "Conhecer os planos"): o lote sai dentro do clique, antes de o
-// navegador navegar.
-export function emitirEEnviar(nome: NomeDoEvento): void {
+// navegador navegar. Com a flag ainda sem resposta não há para onde enviar: devolve a espera que o
+// link segura antes de sair (a flag responder ou `ESPERA_MAXIMA_DA_SAIDA_MS`, o que vier antes).
+// Sem nada a esperar devolve `null` e o link sai na hora.
+export function emitirEEnviar(nome: NomeDoEvento): Promise<void> | null {
   emitir(nome);
   try {
+    if (estado === "esperando" && naTela && respostaDaFlag) {
+      const resposta = respostaDaFlag.catch(() => undefined);
+      return Promise.race([resposta, new Promise<void>((cumprir) => setTimeout(cumprir, ESPERA_MAXIMA_DA_SAIDA_MS))]);
+    }
     enviar();
   } catch {
     // descartado em silêncio
   }
+  return null;
 }
 
 // A demo entrou na tela. Devolve o que a tira: a jornada é por carga da página (a flag é lida e
@@ -220,7 +232,7 @@ export function emitirEEnviar(nome: NomeDoEvento): void {
 export function iniciarJornada(): () => void {
   naTela = true;
   instalarOuvintes();
-  if (estado === "nova") void comecar();
+  if (estado === "nova") respostaDaFlag = comecar();
   return () => {
     naTela = false;
     removerOuvintes();
@@ -239,6 +251,7 @@ export function reiniciarJornadaParaTeste(): void {
   estado = "nova";
   naTela = false;
   identidade = null;
+  respostaDaFlag = null;
   fila = [];
   espera = [];
 }

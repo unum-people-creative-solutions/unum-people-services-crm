@@ -821,6 +821,105 @@ describe('jornada da demo: flag ainda não respondeu', () => {
     expect(rede.envios).toEqual([]);
     expect(chavesDeJornada()).toEqual([]);
   });
+
+  // Cada clique no link, ao passar pelo document (depois do React, antes do window que o segura no
+  // jsdom): se o link deixou o navegador sair e quantos sendBeacon já tinham saído.
+  function observarSaidas() {
+    const saidas: Array<{ sai: boolean; beacons: number }> = [];
+    const anotar = (evento: Event) => {
+      if (!(evento.target as HTMLElement | null)?.closest?.('a[href]')) return;
+      saidas.push({ sai: !evento.defaultPrevented, beacons: rede.beacon.mock.calls.length });
+    };
+    document.addEventListener('click', anotar);
+    return { saidas, parar: () => document.removeEventListener('click', anotar) };
+  }
+
+  async function quadroComAFlagPendente() {
+    desinstalarRede();
+    rede = instalarRede({ flag: 'pendente' });
+    montarQuadro();
+    await quadroPronto();
+  }
+
+  it('[C50] com a flag pendente, "Conhecer os planos" segura a saída até a flag responder true e sai depois do lote com aberta e planos', async () => {
+    const user = userEvent.setup();
+    await quadroComAFlagPendente();
+    const { saidas, parar } = observarSaidas();
+    await clicarEmConhecerOsPlanos(user, faixa());
+    expect(saidas).toEqual([{ sai: false, beacons: 0 }]);
+
+    await act(async () => {
+      rede.responderFlag(true);
+    });
+    await waitFor(() => expect(saidas).toHaveLength(2));
+    parar();
+    expect(saidas[1]).toEqual({ sai: true, beacons: 1 });
+    expect((await rede.lotes())[0].eventos.map((e) => e.nome)).toEqual(['crm_demo_aberta', 'crm_demo_planos']);
+  });
+
+  it('[C50] com a flag pendente respondendo false, "Conhecer os planos" sai sem enviar nada', async () => {
+    const user = userEvent.setup();
+    await quadroComAFlagPendente();
+    const { saidas, parar } = observarSaidas();
+    await clicarEmConhecerOsPlanos(user, faixa());
+    await act(async () => {
+      rede.responderFlag(false);
+    });
+    await waitFor(() => expect(saidas).toHaveLength(2));
+    parar();
+    expect(saidas).toEqual([{ sai: false, beacons: 0 }, { sai: true, beacons: 0 }]);
+    expect(rede.envios).toEqual([]);
+  });
+
+  it('[C50] com a flag que não responde, "Conhecer os planos" segura a saída por 1000 ms e sai sem enviar', async () => {
+    await quadroComAFlagPendente();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(AGORA);
+    const { saidas, parar } = observarSaidas();
+    fireEvent.click(within(faixa()).getByRole('link', { name: 'Conhecer os planos' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(999);
+    });
+    expect(saidas).toEqual([{ sai: false, beacons: 0 }]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    parar();
+    expect(saidas).toEqual([{ sai: false, beacons: 0 }, { sai: true, beacons: 0 }]);
+    expect(rede.envios).toEqual([]);
+  });
+
+  it('[C50] com a flag pendente, um segundo clique durante a espera não sai nem emite outro crm_demo_planos', async () => {
+    const user = userEvent.setup();
+    await quadroComAFlagPendente();
+    const { saidas, parar } = observarSaidas();
+    await clicarEmConhecerOsPlanos(user, faixa());
+    await clicarEmConhecerOsPlanos(user, faixa());
+    await act(async () => {
+      rede.responderFlag(true);
+    });
+    await waitFor(() => expect(saidas).toHaveLength(3));
+    parar();
+    expect(saidas.map((s) => s.sai)).toEqual([false, false, true]);
+    expect(await rede.nomes()).toEqual(['crm_demo_aberta', 'crm_demo_planos']);
+  });
+
+  it('[C50] com a flag pendente, o clique com Ctrl (outra aba) não é segurado e o evento sai quando a flag responde true', async () => {
+    const user = userEvent.setup();
+    await quadroComAFlagPendente();
+    const { saidas, parar } = observarSaidas();
+    await user.keyboard('{Control>}');
+    await clicarEmConhecerOsPlanos(user, faixa());
+    await user.keyboard('{/Control}');
+    expect(saidas).toEqual([{ sai: true, beacons: 0 }]);
+    await act(async () => {
+      rede.responderFlag(true);
+    });
+    await waitFor(() => expect(rede.envios.length).toBe(1));
+    parar();
+    expect(saidas).toHaveLength(1);
+    expect(await rede.nomes()).toEqual(['crm_demo_aberta', 'crm_demo_planos']);
+  });
 });
 
 describe('jornada da demo: falhas', () => {
