@@ -43,6 +43,9 @@ import { mensagemDoAdiar, retomarPendenteNoFuturo } from "@/lib/adiar";
 
 type LeadFormValues = z.infer<typeof leadSchema>;
 
+// `origemId` é a coluna de onde o card saiu, obrigatória para todo chamador: soltar na mesma coluna
+// não é mover de etapa e não emite `crm_demo_card_movido`.
+type OpcoesDoMovimento = { origemId: string; valor?: number; dataVenda?: string; removerDaAgenda?: boolean };
 type ColunaQuadro = { id: string; title: string; order: number; papel: PapelEtapa; chave: string; removivel: boolean; movivel: boolean; acao: AcaoDaColuna; exigencia?: ExigenciaDaAcao };
 
 // Helpers de Formatação
@@ -666,8 +669,7 @@ function KanbanContent() {
     }
   };
 
-  // `origemId` é a coluna de onde o card saiu: soltar na mesma coluna não é mover de etapa.
-  const executeMove = async (draggableId: string, destinationId: string, valor = 0, dataVenda?: string, removerDaAgenda?: boolean, origemId?: string) => {
+  const executeMove = async (draggableId: string, destinationId: string, { origemId, valor = 0, dataVenda, removerDaAgenda }: OpcoesDoMovimento) => {
     try {
       // remover_da_agenda só vai quando houve a pergunta do RF-26.
       if (removerDaAgenda === undefined) await LeadService.updateStatus(draggableId, destinationId, valor, dataVenda, activeTenantId);
@@ -696,7 +698,7 @@ function KanbanContent() {
     setIsSubmittingSale(true);
     try {
       const rawValue = unmaskCurrency(saleValueMasked);
-      await executeMove(pendingMove.draggableId, pendingMove.destinationId, rawValue, saleDate, undefined, pendingMove.sourceId);
+      await executeMove(pendingMove.draggableId, pendingMove.destinationId, { origemId: pendingMove.sourceId, valor: rawValue, dataVenda: saleDate });
       setIsSaleModalOpen(false);
       setSaleValueMasked("");
       setSaleDate(todayLocalISODate());
@@ -720,7 +722,7 @@ function KanbanContent() {
       await seguirParaColuna({ id: lead.id }, origem, destino);
       return;
     }
-    await executeMove(id, destinoId, 0, undefined, undefined, origem);
+    await executeMove(id, destinoId, { origemId: origem });
   };
 
   // A flag pode ligar depois da carga: a coluna passa a seguir a data.
@@ -786,7 +788,7 @@ function KanbanContent() {
 
   const seguirParaColuna = async (lead: { id: string }, origem: string, destino: ColunaQuadro, removerDaAgenda?: boolean) => {
     if (!atividadesLigadas || destino.acao === "nenhuma") {
-      await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda, origem);
+      await executeMove(lead.id, destino.id, { origemId: origem, removerDaAgenda });
       return;
     }
     if (destino.exigencia === "obrigatoria") {
@@ -794,7 +796,7 @@ function KanbanContent() {
       abrirFichaNaAcao(lead, destino);
       return;
     }
-    await executeMove(lead.id, destino.id, 0, undefined, removerDaAgenda, origem);
+    await executeMove(lead.id, destino.id, { origemId: origem, removerDaAgenda });
     abrirFichaNaAcao(lead, destino);
   };
 
@@ -846,7 +848,7 @@ function KanbanContent() {
       await seguirParaColuna(lead as { id: string }, saida.sourceId, destino, remover);
       return;
     }
-    await executeMove(saida.draggableId, saida.destinationId, 0, undefined, remover, saida.sourceId);
+    await executeMove(saida.draggableId, saida.destinationId, { origemId: saida.sourceId, removerDaAgenda: remover });
   };
   const fecharSaidaDaAgenda = () => {
     setSaidaDaAgenda(null);
@@ -1006,7 +1008,7 @@ function KanbanContent() {
       return;
     }
 
-    await executeMove(draggableId, destination.droppableId, 0, undefined, undefined, source.droppableId);
+    await executeMove(draggableId, destination.droppableId, { origemId: source.droppableId });
   };
 
   const abrirAdiar = (lead: { id: string }) => {
@@ -2098,7 +2100,7 @@ function KanbanContent() {
                         } else if (atividadesLigadas) {
                           void seguirParaColuna(quickMoveLead, quickMoveLead.status, col);
                         } else {
-                          executeMove(quickMoveLead.id, col.id, 0, undefined, undefined, quickMoveLead.status);
+                          executeMove(quickMoveLead.id, col.id, { origemId: quickMoveLead.status });
                         }
                         
                         setIsQuickMoveModalOpen(false);
