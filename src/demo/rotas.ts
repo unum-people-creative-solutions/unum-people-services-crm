@@ -3,6 +3,7 @@ import { leadSchema } from "@/lib/validations";
 import type { AcaoDaColuna, Atividade, EtapaFunil, Interacao, MeusAcessos, TipoDeAtividade, TipoDeInteracao } from "@/services/api";
 import { lerDemo, gravarDemo } from "./armazenamento";
 import { AUTOR_DA_DEMO } from "./exemplo";
+import { buscarClientes, salvarFunil, salvarOrigens } from "./funil";
 import type { DadosDaDemo, LeadDaDemo } from "./tipos";
 
 // As rotas da API que a demo responde, com os mesmos corpos e códigos (spec crm-demonstracao,
@@ -475,6 +476,9 @@ export function responderRota(metodo: string, caminho: string, params: URLSearch
   if (rota === "GET /me/flags") return ok({ flags: FLAGS_DA_DEMO });
   if (rota === "GET /crm/funil") return ok(dados.funil);
   if (rota === "GET /crm/origens") return ok(dados.origens);
+  if (rota === "PUT /crm/funil") return salvarFunil(dados, objeto);
+  if (rota === "PUT /crm/origens") return salvarOrigens(dados, objeto);
+  if (rota === "GET /leads/search") return ok(buscarClientes(dados, params.get("q") ?? ""));
 
   if (rota === "GET /leads") {
     return params.get("view") === "sales" ? vendasDoMes(dados, params.get("month") ?? "") : ok(listarPorEtapa(dados, params));
