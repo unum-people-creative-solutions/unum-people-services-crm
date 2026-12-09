@@ -4,6 +4,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useRef, us
 import { ACTIVE_TENANT_KEY } from "@/lib/activeTenant";
 import { CHAVE_DA_DEMO, mudouAlemDoAcesso, recomecarDemo } from "./armazenamento";
 import { FaixaDaDemo } from "./FaixaDaDemo";
+import { JornadaDaDemo } from "./jornada";
 
 // Dentro de /demo as telas do CRM com login são as mesmas; este contexto só avisa o que muda
 // ao redor delas (menu, sessão). Vem do layout da demo, e não do endereço, para o servidor e o
@@ -54,6 +55,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return (
     <DemoContext.Provider value={true}>
       <RecomecarContext.Provider value={recomecar}>
+        <JornadaDaDemo />
         <FaixaDaDemo />
         <Fragment key={leitura}>{children}</Fragment>
       </RecomecarContext.Provider>
