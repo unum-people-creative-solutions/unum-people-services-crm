@@ -1048,12 +1048,13 @@ function AbaAtividades({
       };
       if (onConcluirMovimento && acaoDoMovimento && tipo === acaoDoMovimento) {
         await onConcluirMovimento(corpo);
-        emitir(tipo === "consulta" ? "crm_demo_agendado" : "crm_demo_atividade_criada");
       } else {
         const criada = await AtividadeService.criar(leadId, tenantId, corpo);
-        emitir(tipo === "consulta" ? "crm_demo_agendado" : "crm_demo_atividade_criada");
         setItens((atual) => ordenarPorVencimento([criada, ...atual.filter((item) => item.id !== criada.id)]));
       }
+      // Agendar é a consulta; qualquer outro tipo é atividade criada. Vale também quando a atividade
+      // pedida por uma etapa obrigatória fecha o movimento.
+      emitir(tipo === "consulta" ? "crm_demo_agendado" : "crm_demo_atividade_criada");
       setTipo("consulta");
       setDescricao("");
       setData("");

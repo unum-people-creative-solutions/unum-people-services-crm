@@ -308,6 +308,51 @@ describe('jornada da demo: cada gesto emite o seu evento', () => {
     expect(await eventosEnviados()).toEqual([so('crm_demo_agendado')]);
   });
 
+  it('[C45] registrar uma venda pela aba Vendas da ficha emite um crm_demo_venda_registrada', async () => {
+    const user = userEvent.setup();
+    await abrirQuadro();
+    const ficha = await abrirFicha(user, 'Mariana Costa');
+    zerar();
+    await user.click(within(ficha).getByRole('tab', { name: 'Vendas' }));
+    const formulario = within(ficha).getByRole('form', { name: 'Nova venda' });
+    await user.type(within(formulario).getByLabelText('Valor'), '100');
+    fireEvent.change(within(formulario).getByLabelText('Data'), { target: { value: '2026-12-15' } });
+    await user.click(within(formulario).getByRole('button', { name: 'Registrar venda' }));
+    // A ficha não relê as vendas ao registrar: o teste espera a gravação assentar.
+    await act(async () => {
+      await new Promise((resolver) => setTimeout(resolver, 50));
+    });
+    expect(await eventosEnviados()).toEqual([so('crm_demo_venda_registrada')]);
+  });
+
+  it('[C46] arrastar para Agendados e registrar a consulta pedida emite crm_demo_card_movido e crm_demo_agendado, um de cada', async () => {
+    const user = userEvent.setup();
+    await abrirQuadro();
+    await arrastar('demo-lead-01', 'NOVO', 'AGENDADO');
+    const modal = await screen.findByRole('dialog', { name: 'Nova atividade' });
+    const campo = within(modal).getByLabelText('Descrição');
+    await user.clear(campo);
+    await user.type(campo, 'Primeira consulta');
+    fireEvent.change(within(modal).getByLabelText('Data'), { target: { value: '2026-12-11' } });
+    fireEvent.change(within(modal).getByLabelText('Hora'), { target: { value: '14:00' } });
+    await user.click(within(modal).getByRole('button', { name: 'Registrar atividade' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nova atividade' })).not.toBeInTheDocument());
+    expect(await eventosEnviados()).toEqual([so('crm_demo_card_movido'), so('crm_demo_agendado')]);
+  });
+
+  it('[C47] arrastar para Ganho e registrar a venda pedida emite crm_demo_card_movido e crm_demo_venda_registrada, um de cada', async () => {
+    const user = userEvent.setup();
+    await abrirQuadro();
+    await arrastar('demo-lead-02', 'NOVO', 'GANHO');
+    const ficha = await screen.findByRole('dialog', { name: 'Ficha do lead' });
+    const formulario = await within(ficha).findByRole('form', { name: 'Nova venda' });
+    await user.type(within(formulario).getByLabelText('Valor'), '100');
+    fireEvent.change(within(formulario).getByLabelText('Data'), { target: { value: '2026-12-15' } });
+    await user.click(within(formulario).getByRole('button', { name: 'Registrar venda' }));
+    await waitFor(() => expect(within(regiao('Ganho (Conversão)')).getByText('Rafael Lima')).toBeInTheDocument());
+    expect(await eventosEnviados()).toEqual([so('crm_demo_card_movido'), so('crm_demo_venda_registrada')]);
+  });
+
   it('[C20] salvar o funil com a etapa Proposta emite um crm_demo_funil_salvo', async () => {
     const user = userEvent.setup();
     await abrirQuadro();
