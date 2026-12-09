@@ -260,13 +260,21 @@ describe('demonstração do CRM, S1', () => {
     const user = userEvent.setup();
     const empresaDaDemo = { id: 'demo-empresa', nome_negocio: 'Clínica Exemplo' };
     // Operador logado: o TenantProvider lê a lista inteira (TenantService.list) e ela traz várias empresas.
-    vi.spyOn(TenantService, 'list').mockResolvedValue([empresaDaDemo, { id: 'outra', nome_negocio: 'Outra Empresa' }]);
+    const listarEmpresas = vi.spyOn(TenantService, 'list').mockResolvedValue([empresaDaDemo, { id: 'outra', nome_negocio: 'Outra Empresa' }]);
     useAuthStore.setState({
       session: { email: 'op@unum.com', name: 'Operadora', tenantId: 'empresa-real', role: 'GlobalAdmin', token: 'token-real' },
       isAuthenticated: true,
     });
     abrir();
     await quadroPronto();
+    // O seletor só existiria depois que a lista de empresas chega ao TenantProvider: sem esperar por ela,
+    // a ausência abaixo passaria só porque a lista ainda não chegou.
+    await waitFor(() => expect(listarEmpresas).toHaveBeenCalled());
+    await act(async () => {
+      await listarEmpresas.mock.results[0].value;
+    });
+    // O seletor do desktop fica à vista no Navbar, com o menu fechado: é o botão com o nome da empresa ativa.
+    expect(screen.queryByRole('button', { name: 'Clínica Exemplo' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Menu Principal/i }));
 
     const quadro = screen.getAllByRole('link', { name: 'Quadro' });
@@ -277,6 +285,11 @@ describe('demonstração do CRM, S1', () => {
     expect(configuracoes.map((link) => link.getAttribute('href'))).toEqual(['/demo/configuracoes', '/demo/configuracoes']);
 
     expect(screen.queryByText(/Sair/i)).not.toBeInTheDocument();
+    // Nome e papel do operador vêm do mesmo bloco que "Sair"; "Minhas Contas" é a troca de empresa do menu do celular.
+    expect(screen.queryByText('Operadora')).not.toBeInTheDocument();
+    expect(screen.queryByText('GlobalAdmin')).not.toBeInTheDocument();
+    expect(screen.queryByText('Minhas Contas')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clínica Exemplo' })).not.toBeInTheDocument();
     expect(screen.queryByText('Outra Empresa')).not.toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     const destinos = screen.getAllByRole('link').map((link) => link.getAttribute('href') ?? '');
