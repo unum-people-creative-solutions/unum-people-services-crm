@@ -17,6 +17,7 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
 import { useEmDemo } from "@/demo/DemoContext";
+import { AUTOR_DA_DEMO } from "@/demo/exemplo";
 import { Plus, X, LogOut, Settings, DollarSign, AlertCircle, Calendar, Eye, EyeOff, Users, Edit2, Mail, Phone, User, Search, TrendingUp, RefreshCw, HelpCircle, Tag, ExternalLink, LayoutGrid, ArrowRightLeft, MessageCircle, Clock, Trash2, AlertTriangle } from "lucide-react";
 import { logoutFromHostedUI } from "@/lib/pkce";
 
@@ -2131,7 +2132,7 @@ function KanbanContent() {
           key={`${ficha.id}-${fichaPedido.aba}-${fichaPedido.consulta}`}
           lead={ficha}
           tenantId={activeTenantId || ""}
-          emailDaSessao={session?.email || ""}
+          emailDaSessao={(emDemo ? AUTOR_DA_DEMO.email : session?.email) || ""}
           podeEditar={podeEditar}
           podeExcluir={pode("crm.lead.excluir")}
           origens={origens}
