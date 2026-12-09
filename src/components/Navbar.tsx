@@ -12,6 +12,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useTenant } from "@/contexts/TenantContext";
 import { logoutFromHostedUI } from "@/lib/pkce";
+import { useEmDemo } from "@/demo/DemoContext";
 import pkg from "../../package.json";
 
 interface NavbarProps {
@@ -36,6 +37,12 @@ export default function Navbar({
   children 
 }: NavbarProps) {
   const { session, logout } = useAuthStore();
+  // Sob /demo o menu leva à própria demo e não tem conta, empresa nem "Sair".
+  const emDemo = useEmDemo();
+  const linkDoQuadro = emDemo ? "/demo" : "/kanban";
+  const rotuloDoQuadro = emDemo ? "Quadro" : "CRM Kanban";
+  const linkDasConfiguracoes = emDemo ? "/demo/configuracoes" : "/settings";
+  const rotuloDasConfiguracoes = emDemo ? "Configurações" : "Configurações e LGPD";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTenantDropdownOpen, setIsTenantDropdownOpen] = useState(false);
   const {
@@ -70,7 +77,7 @@ export default function Navbar({
           
           {/* Lado Esquerdo: Logo e Filtros */}
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <Link href="/kanban" className="flex-shrink-0">
+            <Link href={linkDoQuadro} className="flex-shrink-0">
               <Image 
                 src="/images/logo_simbolo.webp" 
                 alt="Unum People" 
@@ -81,7 +88,7 @@ export default function Navbar({
             </Link>
             
             {/* Switcher de Tenant no Desktop */}
-            {isMultiTenant && (
+            {isMultiTenant && !emDemo && (
               <div className="hidden md:relative md:block">
                 <button
                   onClick={() => setIsTenantDropdownOpen(!isTenantDropdownOpen)}
@@ -242,22 +249,22 @@ export default function Navbar({
                               <LayoutGrid size={14} /> Navegação
                             </div>
                             <div className="grid gap-2">
-                              <Link href="/kanban" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-4 px-6 py-4 text-base font-bold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors">
-                                <LayoutGrid size={22} className="text-gray-400" /> CRM Kanban
+                              <Link href={linkDoQuadro} onClick={() => setIsMenuOpen(false)} className="flex items-center gap-4 px-6 py-4 text-base font-bold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors">
+                                <LayoutGrid size={22} className="text-gray-400" /> {rotuloDoQuadro}
                               </Link>
-                              {session?.role === "GlobalAdmin" && (
+                              {session?.role === "GlobalAdmin" && !emDemo && (
                                 <Link href="/tenants" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-4 px-6 py-4 text-base font-bold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors">
                                   <Building size={22} className="text-gray-400" /> Gestão de Inquilinos
                                 </Link>
                               )}
-                              <Link href="/settings" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-4 px-6 py-4 text-base font-bold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors">
-                                <Settings size={22} className="text-gray-400" /> Configurações e LGPD
+                              <Link href={linkDasConfiguracoes} onClick={() => setIsMenuOpen(false)} className="flex items-center gap-4 px-6 py-4 text-base font-bold text-gray-700 hover:bg-gray-50 rounded-xl transition-colors">
+                                <Settings size={22} className="text-gray-400" /> {rotuloDasConfiguracoes}
                               </Link>
                             </div>
                           </div>
 
                           {/* Seção: Trocar Conta (Tenant) - Mobile Only */}
-                          {isMultiTenant && (
+                          {isMultiTenant && !emDemo && (
                             <div className="space-y-4">
                               <div className="text-[12px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
                                 <Building size={14} /> Minhas Contas
@@ -313,23 +320,27 @@ export default function Navbar({
 
                           {/* Usuário e Sair */}
                           <div className="pt-4 border-t border-gray-100">
-                            <div className="px-6 py-5 bg-gray-50 rounded-2xl mb-4">
-                              <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-lg">
-                                  {session?.name?.charAt(0).toUpperCase()}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-base font-black text-gray-900 truncate">{session?.name}</p>
-                                  <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">{session?.role}</p>
+                            {!emDemo && (
+                              <>
+                              <div className="px-6 py-5 bg-gray-50 rounded-2xl mb-4">
+                                <div className="flex items-center gap-4">
+                                  <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-lg">
+                                    {session?.name?.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-base font-black text-gray-900 truncate">{session?.name}</p>
+                                    <p className="text-xs text-gray-500 uppercase font-bold tracking-wider">{session?.role}</p>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            <button 
-                              onClick={handleLogout}
-                              className="w-full flex items-center gap-4 px-6 py-5 text-base font-bold text-red-600 hover:bg-red-50 rounded-2xl transition-all"
-                            >
-                              <LogOut size={22} /> Sair do Sistema
-                            </button>
+                              <button 
+                                onClick={handleLogout}
+                                className="w-full flex items-center gap-4 px-6 py-5 text-base font-bold text-red-600 hover:bg-red-50 rounded-2xl transition-all"
+                              >
+                                <LogOut size={22} /> Sair do Sistema
+                              </button>
+                              </>
+                            )}
                             <div className="mt-4 text-center">
                               <span className="text-[10px] text-gray-400 font-medium uppercase tracking-widest">v{pkg.version}</span>
                             </div>
@@ -377,16 +388,16 @@ export default function Navbar({
                         <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-2">
                           <LayoutGrid size={10} /> Navegação
                         </div>
-                        <Link href="/kanban" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                          <LayoutGrid size={18} className="text-gray-400" /> CRM Kanban
+                        <Link href={linkDoQuadro} onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
+                          <LayoutGrid size={18} className="text-gray-400" /> {rotuloDoQuadro}
                         </Link>
-                        {session?.role === "GlobalAdmin" && (
+                        {session?.role === "GlobalAdmin" && !emDemo && (
                           <Link href="/tenants" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
                             <Building size={18} className="text-gray-400" /> Gestão de Inquilinos
                           </Link>
                         )}
-                        <Link href="/settings" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
-                          <Settings size={18} className="text-gray-400" /> Configurações e LGPD
+                        <Link href={linkDasConfiguracoes} onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
+                          <Settings size={18} className="text-gray-400" /> {rotuloDasConfiguracoes}
                         </Link>
                       </div>
 
@@ -406,23 +417,27 @@ export default function Navbar({
 
                       {/* Usuário e Sair */}
                       <div className="px-4 py-2">
-                        <div className="px-4 py-3 bg-gray-50 rounded-xl mb-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-xs">
-                              {session?.name?.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-gray-900 truncate">{session?.name}</p>
-                              <p className="text-[9px] text-gray-500 uppercase font-bold">{session?.role}</p>
+                        {!emDemo && (
+                          <>
+                          <div className="px-4 py-3 bg-gray-50 rounded-xl mb-2">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-xs">
+                                {session?.name?.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-black text-gray-900 truncate">{session?.name}</p>
+                                <p className="text-[9px] text-gray-500 uppercase font-bold">{session?.role}</p>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <button 
-                          onClick={handleLogout}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                        >
-                          <LogOut size={18} /> Sair do Sistema
-                        </button>
+                          <button 
+                            onClick={handleLogout}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                          >
+                            <LogOut size={18} /> Sair do Sistema
+                          </button>
+                          </>
+                        )}
                         <div className="mt-2 text-center">
                           <span className="text-[9px] text-gray-400 font-medium uppercase tracking-widest">v{pkg.version}</span>
                         </div>

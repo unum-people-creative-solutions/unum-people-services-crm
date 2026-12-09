@@ -90,6 +90,15 @@ describe('adaptador local da demo', () => {
     }
   });
 
+  it('devolve só a empresa da demonstração a quem lê as empresas por /me/tenants ou /admin/tenants', async () => {
+    const minhas = (await api.get('/me/tenants?service=crm')).data;
+    const todas = (await api.get('/admin/tenants')).data;
+
+    expect(minhas).toEqual([{ id: 'demo-empresa', nome_negocio: 'Clínica Exemplo' }]);
+    expect(todas).toEqual(minhas);
+    expect(padrao).not.toHaveBeenCalled();
+  });
+
   it('[C9] sob /demo, GET /rota-que-nao-existe e POST /admin/tenants são rejeitadas e o adaptador padrão não é chamado', async () => {
     // A recusa é a da própria demo (rota sem resposta local), não um erro de rede qualquer.
     await expect(api.get('/rota-que-nao-existe')).rejects.toMatchObject({

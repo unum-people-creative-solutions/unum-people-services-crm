@@ -228,7 +228,8 @@ export function responderRota(metodo: string, caminho: string, params: URLSearch
   const objeto = (typeof corpo === "object" && corpo !== null ? corpo : {}) as Record<string, unknown>;
   const dados = lerDemo();
 
-  if (rota === "GET /me/tenants") return ok([dados.empresa]);
+  // O TenantProvider do operador logado (GlobalAdmin) lê as empresas por /admin/tenants.
+  if (rota === "GET /me/tenants" || rota === "GET /admin/tenants") return ok([dados.empresa]);
   if (rota === "GET /me/acessos") return ok(acessosDaDemo(dados));
   if (rota === "GET /me/flags") return ok({ flags: FLAGS_DA_DEMO });
   if (rota === "GET /crm/funil") return ok(dados.funil);

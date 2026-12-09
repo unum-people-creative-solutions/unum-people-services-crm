@@ -16,6 +16,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
+import { useEmDemo } from "@/demo/DemoContext";
 import { Plus, X, LogOut, Settings, DollarSign, AlertCircle, Calendar, Eye, EyeOff, Users, Edit2, Mail, Phone, User, Search, TrendingUp, RefreshCw, HelpCircle, Tag, ExternalLink, LayoutGrid, ArrowRightLeft, MessageCircle, Clock, Trash2, AlertTriangle } from "lucide-react";
 import { logoutFromHostedUI } from "@/lib/pkce";
 
@@ -117,6 +118,8 @@ const getInactivityStatus = (lead: any, columnId: string, papel?: PapelEtapa, is
 function KanbanContent() {
   const searchParams = useSearchParams();
   const { session, logout, setSession } = useAuthStore();
+  // Sob /demo a empresa é a da demonstração: a sessão do CRM com login nunca é reescrita.
+  const emDemo = useEmDemo();
   const {
     activeTenantId,
     activeTenantName,
@@ -503,7 +506,7 @@ function KanbanContent() {
       const found = availableTenants.find(t => t.id === activeTenantId);
       if (found) {
         // Sincroniza o nome na sessão global se houver divergência
-        if (session && found.nome_negocio !== session.tenantName) {
+        if (session && !emDemo && found.nome_negocio !== session.tenantName) {
           setSession({
             ...session,
             tenantId: activeTenantId,
