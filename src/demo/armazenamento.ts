@@ -5,8 +5,6 @@ import type { DadosDaDemo } from "./tipos";
 export const CHAVE_DA_DEMO = "unum_crm_demo:v1";
 
 export const VALIDADE_EM_MS = 7 * 24 * 60 * 60 * 1000;
-// O último acesso só é regravado quando passa disto: cada gravação avisa as outras abas.
-const RENOVAR_APOS_MS = 60 * 60 * 1000;
 
 // Sem localStorage (ou com a gravação recusada) a demo segue com os dados na memória da aba.
 let naMemoria: DadosDaDemo | null = null;
@@ -64,6 +62,21 @@ function lerGravado(): DadosDaDemo | null {
   }
 }
 
+// Um evento `storage` da demo que só traz outro `ultimo_acesso` não muda nada que a tela mostre:
+// quem o recebe não precisa reler (e reler regravaria o acesso, avisando a outra aba de volta).
+export function mudouAlemDoAcesso(evento: { oldValue?: string | null; newValue?: string | null }): boolean {
+  const semAcesso = (texto: string | null | undefined) => {
+    if (!texto) return texto ?? null;
+    try {
+      const { ultimo_acesso: _acesso, ...resto } = JSON.parse(texto) as Record<string, unknown>;
+      return JSON.stringify(resto);
+    } catch {
+      return texto;
+    }
+  };
+  return semAcesso(evento.oldValue) !== semAcesso(evento.newValue);
+}
+
 // Lê os dados do visitante; sem eles (ilegíveis, de outra versão ou parados há mais de 7 dias),
 // abre com os de exemplo e já os guarda.
 export function lerDemo(agora: Date = new Date()): DadosDaDemo {
@@ -71,7 +84,8 @@ export function lerDemo(agora: Date = new Date()): DadosDaDemo {
   if (dados) {
     const parado = agora.getTime() - Date.parse(dados.ultimo_acesso);
     if (!(parado > VALIDADE_EM_MS)) {
-      if (!(parado < RENOVAR_APOS_MS)) gravarDemo(dados, agora);
+      // Toda leitura é um acesso: o prazo de 7 dias conta dela, e não só da última gravação.
+      gravarDemo(dados, agora);
       return dados;
     }
   }

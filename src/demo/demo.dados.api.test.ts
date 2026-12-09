@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('validade e recomeço dos dados da demo', () => {
-  it('[C47] voltar 1 dia e exatamente 7 dias depois do último acesso mostra os dados como o visitante deixou', async () => {
+  it('[C47] voltar 1 dia e exatamente 7 dias depois do último acesso mostra os dados como o visitante deixou, e o último acesso conta também a visita só de leitura', async () => {
     for (const dias of [1, 7]) {
       window.localStorage.clear();
       relogio(INICIO);
@@ -59,6 +59,27 @@ describe('validade e recomeço dos dados da demo', () => {
       expect(lista, `${dias} dia(s)`).toContain('Visitante Fiel');
       expect(lista.length).toBe(11);
     }
+
+    // visita só de leitura 30 min depois da gravação, e volta 7 dias exatos depois da leitura
+    window.localStorage.clear();
+    relogio(INICIO);
+    await criar('Visitante Fiel');
+    const leitura = new Date(INICIO).getTime() + 30 * MINUTO;
+    relogio(leitura);
+    expect(await nomes()).toContain('Visitante Fiel');
+    relogio(leitura + 7 * DIA);
+    const lista = await nomes();
+    expect(lista).toContain('Visitante Fiel');
+    expect(lista.length).toBe(11);
+
+    // e 1 minuto além de 7 dias depois dessa leitura, os dados voltam aos de exemplo
+    window.localStorage.clear();
+    relogio(INICIO);
+    await criar('Visitante Antigo');
+    relogio(leitura);
+    await nomes();
+    relogio(leitura + 7 * DIA + MINUTO);
+    expect(await nomes()).not.toContain('Visitante Antigo');
   });
 
   it('[C48] voltar 7 dias e 1 minuto depois do último acesso troca os dados do visitante pelos 10 leads de exemplo', async () => {

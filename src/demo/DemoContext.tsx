@@ -2,7 +2,7 @@
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ACTIVE_TENANT_KEY } from "@/lib/activeTenant";
-import { CHAVE_DA_DEMO, recomecarDemo } from "./armazenamento";
+import { CHAVE_DA_DEMO, mudouAlemDoAcesso, recomecarDemo } from "./armazenamento";
 import { FaixaDaDemo } from "./FaixaDaDemo";
 
 // Dentro de /demo as telas do CRM com login são as mesmas; este contexto só avisa o que muda
@@ -31,7 +31,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const aoGravarEmOutraAba = (evento: StorageEvent) => {
-      if (evento.key === CHAVE_DA_DEMO || evento.key === null) setLeitura((n) => n + 1);
+      if (evento.key === null || (evento.key === CHAVE_DA_DEMO && mudouAlemDoAcesso(evento))) setLeitura((n) => n + 1);
     };
     window.addEventListener("storage", aoGravarEmOutraAba);
     return () => window.removeEventListener("storage", aoGravarEmOutraAba);

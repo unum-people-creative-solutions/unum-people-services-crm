@@ -157,4 +157,18 @@ describe('demonstração do CRM, S4', () => {
 
     expect(await screen.findByText('Lead da Outra Aba')).toBeInTheDocument();
   });
+
+  it('[C69] um evento storage de outra aba que só muda o último acesso não remonta as telas desta aba', async () => {
+    abrir();
+    await quadroPronto();
+    const antes = window.localStorage.getItem(CHAVE_DA_DEMO) as string;
+    const gravacoes = vi.spyOn(Storage.prototype, 'setItem');
+    const depois = JSON.stringify({ ...JSON.parse(antes), ultimo_acesso: '2030-01-01T00:00:00.000Z' });
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: CHAVE_DA_DEMO, oldValue: antes, newValue: depois }));
+    });
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(gravacoes).not.toHaveBeenCalled();
+    expect(screen.getByText('Mariana Costa')).toBeInTheDocument();
+  });
 });
