@@ -22,6 +22,7 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { CPFInput } from "@/components/ui/CPFInput";
 import { StatusAdsDaVenda } from "@/components/StatusAdsDaVenda";
 import { useEmDemo } from "@/demo/DemoContext";
+import { emitir } from "@/demo/jornada";
 import { TEXTO_GOOGLE_AGENDA_DA_DEMO } from "@/demo/planos";
 import { CampoOrigem } from "@/components/CampoOrigem";
 import type { EstadoDasOrigens } from "@/hooks/useOrigens";
@@ -330,9 +331,11 @@ export function FichaDoLead({
               onRegistrar={async (valor, data) => {
                 if (acaoDoMovimento === "venda" && onConcluirMovimento) {
                   await onConcluirMovimento({ tipo: "venda", descricao: String(valor), vence_em: data });
+                  emitir("crm_demo_venda_registrada");
                   return;
                 }
                 await LeadService.addSale(lead.id, valor, data, tenantId, true);
+                emitir("crm_demo_venda_registrada");
               }}
             />
           </>
@@ -615,6 +618,7 @@ function AbaHistorico({
         texto,
         ...(ocorrida ? { ocorrida_em: ocorrida } : {}),
       });
+      emitir("crm_demo_historico_registrado");
       setItens((atual) => porRecencia([criada, ...atual.filter((item) => item.id !== criada.id)]));
       setTipo("nota");
       setTexto("");
@@ -1048,6 +1052,9 @@ function AbaAtividades({
         const criada = await AtividadeService.criar(leadId, tenantId, corpo);
         setItens((atual) => ordenarPorVencimento([criada, ...atual.filter((item) => item.id !== criada.id)]));
       }
+      // Agendar é a consulta; qualquer outro tipo é atividade criada. Vale também quando a atividade
+      // pedida por uma etapa obrigatória fecha o movimento.
+      emitir(tipo === "consulta" ? "crm_demo_agendado" : "crm_demo_atividade_criada");
       setTipo("consulta");
       setDescricao("");
       setData("");

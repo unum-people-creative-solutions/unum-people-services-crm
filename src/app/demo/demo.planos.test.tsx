@@ -30,7 +30,7 @@ vi.mock('@hello-pangea/dnd', () => ({
 }));
 vi.mock('xlsx', () => ({ utils: {}, writeFile: vi.fn() }));
 
-const AVISO = 'Você está numa demonstração. O que você cadastrar fica só neste navegador.';
+const AVISO = 'Você está numa demonstração. O que você cadastrar fica só neste navegador e é apagado 7 dias depois do seu último acesso.';
 const TEXTO_AGENDA = 'Na versão completa, o CRM leva seus agendamentos para o seu Google Agenda e avisa quando o horário já está ocupado.';
 const TEXTO_ADS = 'Na versão completa, o CRM avisa o Google Ads de cada venda, para seus anúncios encontrarem mais clientes como os seus.';
 
