@@ -1,3 +1,6 @@
+import { useEmDemo } from '@/demo/DemoContext';
+import { TEXTO_GOOGLE_ADS_DA_DEMO } from '@/demo/planos';
+
 /**
  * O resultado do envio da venda ao Google Ads, como o ads-worker gravou em
  * `sale.ads` (e o motivo do Google em `sale.ads_motivo`). Sem `ads` (venda
@@ -23,6 +26,9 @@ function textoDoStatus(ads: string, motivo?: string): string {
 }
 
 export function StatusAdsDaVenda({ ads, motivo }: { ads?: string; motivo?: string }) {
+  // Na demo não há envio ao Google Ads: o lugar da situação explica a versão completa.
+  const emDemo = useEmDemo();
+  if (emDemo) return <p className="mt-1 text-[11px] text-gray-500">{TEXTO_GOOGLE_ADS_DA_DEMO}</p>;
   if (!ads) return null;
   return <p className="mt-1 text-[11px] text-gray-500">{`Google Ads: ${textoDoStatus(ads, motivo)}`}</p>;
 }

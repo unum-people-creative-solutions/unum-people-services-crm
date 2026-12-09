@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Calendar } from "lucide-react";
 import { paraUTC, partesEmBrasilia, semLembretePush, validarAgendamento } from "@/lib/agendamento";
 import { URL_ABA_GOOGLE_AGENDA } from "@/lib/google-agenda";
+import { useEmDemo } from "@/demo/DemoContext";
+import { TEXTO_GOOGLE_AGENDA_DA_DEMO } from "@/demo/planos";
 import { ModalDeConflito, conflitosNoHorario } from "@/components/ModalDeConflito";
 import { GoogleAgendaService, type AgendamentoNoGoogle, type SituacaoGoogleAgenda } from "@/services/api";
 
@@ -79,6 +81,7 @@ function ConteudoDoModal({ modo, nomeDoLead, valorInicial, enviando, erro, onCon
   // Google Agenda: situação lida ao abrir; "erro" quando a leitura falha.
   const [integracao, setIntegracao] = useState<SituacaoGoogleAgenda | "erro" | null>(null);
   const [duracao, setDuracao] = useState("");
+  const emDemo = useEmDemo();
   const [noGoogle, setNoGoogle] = useState(modo === "mover" || !!googleAgenda?.temEvento);
   const [ocupados, setOcupados] = useState<string[]>([]);
   const [pedirConflito, setPedirConflito] = useState(false);
@@ -350,6 +353,7 @@ function ConteudoDoModal({ modo, nomeDoLead, valorInicial, enviando, erro, onCon
               {erroHora && <p id={idErroHora} className="text-red-500 text-xs mt-1">{erroHora}</p>}
             </div>
 
+            {emDemo && <p className="text-xs text-gray-600">{TEXTO_GOOGLE_AGENDA_DA_DEMO}</p>}
             {ativa && (
               <>
                 <div>

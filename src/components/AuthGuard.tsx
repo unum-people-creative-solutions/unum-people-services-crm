@@ -7,6 +7,7 @@ import { jwtDecode } from "jwt-decode";
 import PendingTermsGate from "./PendingTermsGate";
 import TelaDeBloqueioCobranca from "./TelaDeBloqueioCobranca";
 import { redirectToHostedUI } from "@/lib/pkce";
+import { estaNaDemo } from "@/demo/caminho";
 import { CobrancaService, EVENTO_COBRANCA_BLOQUEADA } from "@/services/api";
 import { ACTIVE_TENANT_CHANGE_EVENT, ACTIVE_TENANT_KEY } from "@/lib/activeTenant";
 import type { ResumoDeCobranca } from "@/types/cobranca";
@@ -64,7 +65,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, []);
 
   const publicPaths = ["/", "/auth/callback"];
-  const isPublicPath = publicPaths.includes(pathname);
+  // /demo e o que vem abaixo: demonstração sem login, sem cobrança, sem termos.
+  const isPublicPath = publicPaths.includes(pathname) || estaNaDemo(pathname);
 
   useEffect(() => {
     if (isHydrated) {

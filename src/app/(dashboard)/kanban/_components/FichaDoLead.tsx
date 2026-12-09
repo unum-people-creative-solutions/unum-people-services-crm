@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { CPFInput } from "@/components/ui/CPFInput";
 import { StatusAdsDaVenda } from "@/components/StatusAdsDaVenda";
+import { useEmDemo } from "@/demo/DemoContext";
+import { TEXTO_GOOGLE_AGENDA_DA_DEMO } from "@/demo/planos";
 import { CampoOrigem } from "@/components/CampoOrigem";
 import type { EstadoDasOrigens } from "@/hooks/useOrigens";
 import { useFlag } from "@/hooks/useFlag";
@@ -52,8 +54,9 @@ const TIPOS: { valor: TipoDeInteracao; rotulo: string }[] = [
 
 const ROTULO: Record<string, string> = Object.fromEntries(TIPOS.map((tipo) => [tipo.valor, tipo.rotulo]));
 
+// A ficha com histórico não tem o campo de anotações na conta com login; sob /demo tem (AC S1.8 da demo).
 const esquemaDados = leadSchema.omit({ anotacoes: true });
-type Dados = z.infer<typeof esquemaDados>;
+type Dados = z.infer<typeof leadSchema>;
 
 const MSG_TIPO = "Escolha um tipo: Nota, Ligação, WhatsApp, E-mail ou Reunião.";
 const MSG_TEXTO = "Escreva um texto com até 5.000 caracteres.";
@@ -106,6 +109,7 @@ export interface FichaLead {
   cpf?: string;
   data_nascimento?: string;
   origem?: string;
+  anotacoes?: string;
   source?: string;
   status?: string;
   sales?: LeadSale[];
@@ -366,8 +370,9 @@ function AbaDados({
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const gravando = useRef(false);
+  const comAnotacoes = useEmDemo();
   const form = useForm<Dados>({
-    resolver: zodResolver(esquemaDados) as Resolver<Dados>,
+    resolver: zodResolver(comAnotacoes ? leadSchema : esquemaDados) as Resolver<Dados>,
     defaultValues: {
       nome: lead.nome,
       email: lead.email || "",
@@ -375,6 +380,7 @@ function AbaDados({
       cpf: lead.cpf || "",
       data_nascimento: lead.data_nascimento || "",
       origem: lead.origem || "",
+      ...(comAnotacoes ? { anotacoes: lead.anotacoes || "" } : {}),
     },
   });
   const origemTravada = lead.source === "LANDING_PAGE";
@@ -392,6 +398,7 @@ function AbaDados({
         cpf: data.cpf,
         data_nascimento: data.data_nascimento,
         origem: data.origem,
+        ...(comAnotacoes ? { anotacoes: data.anotacoes ?? "" } : {}),
       }, tenantId);
       onSalvo();
     } catch (err) {
@@ -441,6 +448,18 @@ function AbaDados({
             )}
           />
           {form.formState.errors.origem && <p className="mt-1 text-xs text-red-500">{form.formState.errors.origem.message}</p>}
+          {comAnotacoes && (
+            <div>
+              <label htmlFor={`${id}-anotacoes`} className="mb-1 block text-sm font-bold text-brand-blue">Anotações</label>
+              <textarea
+                id={`${id}-anotacoes`}
+                {...form.register("anotacoes")}
+                className="min-h-[100px] w-full rounded-md border p-2 text-sm outline-none focus:ring-2 focus:ring-brand-blue"
+                placeholder="Adicione observações sobre este lead..."
+              />
+              {form.formState.errors.anotacoes && <p className="mt-1 text-xs text-red-500">{form.formState.errors.anotacoes.message}</p>}
+            </div>
+          )}
         </fieldset>
 
         {mostrarVendas && <VendasDoMes lead={lead} podeEditar={podeEditar} onRegistrarVenda={onRegistrarVenda} />}
@@ -915,6 +934,7 @@ function AbaAtividades({
   onConcluirMovimento?: (corpo: { tipo: string; descricao: string; vence_em: string; duracao_min?: number; lembrar_antes_min?: number; google_agenda?: boolean }) => Promise<void>;
   onMudou?: () => void;
 }) {
+  const emDemo = useEmDemo();
   const pedido = useRef(0);
   const geracao = useRef(0);
   const enviando = useRef(false);
@@ -1286,6 +1306,7 @@ function AbaAtividades({
               {LEMBRETES_DE_ATIVIDADE.map((opcao) => <option key={opcao.rotulo} value={opcao.valor}>{opcao.rotulo}</option>)}
             </select>
           </div>
+          {emDemo && !editando && <p className="text-xs text-gray-600">{TEXTO_GOOGLE_AGENDA_DA_DEMO}</p>}
           {agendaLigada && !editando && (
             <div>
               <label className="flex items-center gap-2 text-sm font-bold text-gray-800">

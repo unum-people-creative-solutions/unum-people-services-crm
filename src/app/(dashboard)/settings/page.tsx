@@ -10,19 +10,23 @@ import TabGoogleAds from "./_components/TabGoogleAds";
 import TabGoogleAgenda from "./_components/TabGoogleAgenda";
 import { useAcessosDoCRM } from "@/contexts/AcessosContext";
 import { useFlag } from "@/hooks/useFlag";
+import { useEmDemo } from "@/demo/DemoContext";
+import { IntegracaoDesligada } from "@/demo/planos";
 
 export default function SettingsPage() {
   const { session } = useAuthStore();
-  const [activeTab, setActiveTab] = useState("my-account");
+  // Na demo só há as duas integrações, desligadas: Minha Conta e Equipe não existem sem login.
+  const emDemo = useEmDemo();
+  const [activeTab, setActiveTab] = useState(emDemo ? "google-ads" : "my-account");
   const { pode, podeNoPortal, erro: erroAcessos } = useAcessosDoCRM();
   // gestao-de-acesso-f5 RF-07: a aba Equipe (link para o Portal) aparece para quem gere usuários no Portal, nunca por grupo ou role antigo.
-  const podeVerEquipe = session?.role === "GlobalAdmin" || podeNoPortal("portal.usuarios.gerir");
+  const podeVerEquipe = !emDemo && (session?.role === "GlobalAdmin" || podeNoPortal("portal.usuarios.gerir"));
   // A conexão do Google Ads fica nesta aba, para quem gere integrações ou é GlobalAdmin.
-  const podeVerGoogleAds = session?.role === "GlobalAdmin" || pode("crm.integracoes.gerir");
+  const podeVerGoogleAds = emDemo || session?.role === "GlobalAdmin" || pode("crm.integracoes.gerir");
   // crm-google-agenda RF-19/RF-28: mesma regra do Google Ads, com crm-google-agenda e crm-agendamento ligadas.
   const googleAgendaLigada = useFlag("crm-google-agenda");
   const agendamentoLigado = useFlag("crm-agendamento");
-  const podeVerGoogleAgenda = podeVerGoogleAds && googleAgendaLigada && agendamentoLigado;
+  const podeVerGoogleAgenda = podeVerGoogleAds && (emDemo || (googleAgendaLigada && agendamentoLigado));
 
   // RF-21: o retorno do consentimento abre /settings?aba=google-agenda.
   useEffect(() => {
@@ -52,7 +56,7 @@ export default function SettingsPage() {
           aria-label="Configurações"
           className="flex space-x-2 border-b border-gray-200 mb-6 overflow-x-auto"
         >
-          <button
+          {!emDemo && <button
             role="tab"
             aria-selected={activeTab === "my-account"}
             onClick={() => setActiveTab("my-account")}
@@ -63,7 +67,7 @@ export default function SettingsPage() {
             }`}
           >
             <User size={18} /> Minha Conta
-          </button>
+          </button>}
 
           {podeVerEquipe && (
             <button
@@ -113,10 +117,10 @@ export default function SettingsPage() {
 
         {/* Tab Content */}
         <div role="tabpanel">
-          {activeTab === "my-account" && <TabMyAccount />}
+          {activeTab === "my-account" && !emDemo && <TabMyAccount />}
           {activeTab === "team" && podeVerEquipe && <TabTeam />}
-          {activeTab === "google-ads" && podeVerGoogleAds && <TabGoogleAds />}
-          {activeTab === "google-agenda" && podeVerGoogleAgenda && <TabGoogleAgenda />}
+          {activeTab === "google-ads" && podeVerGoogleAds && (emDemo ? <IntegracaoDesligada integracao="google-ads" /> : <TabGoogleAds />)}
+          {activeTab === "google-agenda" && podeVerGoogleAgenda && (emDemo ? <IntegracaoDesligada integracao="google-agenda" /> : <TabGoogleAgenda />)}
         </div>
       </main>
     </div>
