@@ -256,7 +256,8 @@ describe('demonstração do CRM, S3: filtros e busca', () => {
     await user.click(screen.getByRole('button', { name: 'Hoje' }));
     await waitFor(() => expect(screen.queryByText('Mariana Costa')).not.toBeInTheDocument());
     expect(within(regiao('Agendados')).getByText('Paulo Henrique Souza')).toBeInTheDocument();
-    for (const fora of ['Mariana Costa', 'Rafael Lima', 'Beatriz Nogueira', 'Camila Ribeiro', 'Fernanda Duarte', 'Luciana Martins', 'Carlos Eduardo Pires', 'Ana Paula Ferreira']) {
+    // José Almeida tem uma ligação pendente vencida 26 h antes (ontem em Brasília): `temPendenteHoje` só aceita o mesmo dia, então fica de fora.
+    for (const fora of ['Mariana Costa', 'Rafael Lima', 'Beatriz Nogueira', 'José Almeida', 'Camila Ribeiro', 'Fernanda Duarte', 'Luciana Martins', 'Carlos Eduardo Pires', 'Ana Paula Ferreira']) {
       expect(screen.queryByText(fora), fora).not.toBeInTheDocument();
     }
 
