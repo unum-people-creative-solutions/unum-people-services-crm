@@ -331,7 +331,7 @@ describe('demonstração do CRM, S1', () => {
     expect(screen.getByText('CPF inválido')).toBeInTheDocument();
   });
 
-  it('[C19] editar nome, telefone, e-mail, CPF, nascimento, origem e anotações de um lead mostra o valor novo na ficha, e o nome novo no card', async () => {
+  it('[C19] editar nome, telefone, e-mail, CPF, nascimento e origem de um lead pela ficha mostra o valor novo na ficha, e o nome novo no card', async () => {
     const user = userEvent.setup();
     abrir();
     await quadroPronto();
@@ -360,11 +360,32 @@ describe('demonstração do CRM, S1', () => {
     expect(within(reaberta).getByLabelText('WhatsApp')).toHaveValue('(11) 97777-6655');
     expect(within(reaberta).getByLabelText('Data de Nascimento')).toHaveValue('1990-05-17');
     expect(within(reaberta).getByLabelText('Origem')).toHaveValue('Facebook');
+  });
 
-    // A ficha do CRM com login não tem campo de anotações (só o modal do lead antigo tem):
-    // a sétima edição passa pela rota do lead, como a tela a enviaria.
-    await api.patch('/leads/demo-lead-01', { nome: 'Mariana Editada', telefone: '(11) 97777-6655', anotacoes: 'Prefere contato à tarde' });
-    const lido = (await api.get('/leads?status=NOVO')).data.find((lead: { id: string }) => lead.id === 'demo-lead-01');
+  // A ficha com histórico (crm-interacoes, ligada em D13) não tem campo de anotações: o leadSchema dela
+  // as omite, como no CRM com login. A tela só as recebe no Novo Lead Manual, e salvar a ficha não as apaga.
+  // A gravação delas pela rota é provada no [C19] de src/demo/demo.api.test.ts.
+  it('[C19] as anotações digitadas em Novo Lead Manual ficam no lead, e salvar a ficha com outro nome não as apaga', async () => {
+    const user = userEvent.setup();
+    abrir();
+    await quadroPronto();
+
+    await abrirNovoLead(user);
+    await user.type(screen.getByLabelText(/Nome/i), 'Lead com Anotações');
+    await user.type(screen.getByLabelText(/WhatsApp/i), '11988887766');
+    await user.type(screen.getByPlaceholderText('Observações iniciais...'), 'Prefere contato à tarde');
+    await user.click(screen.getByRole('button', { name: /Criar Lead/i }));
+    await within(regiao('Novos Leads')).findByText('Lead com Anotações');
+
+    const ficha = await abrirFicha(user, 'Lead com Anotações');
+    expect(within(ficha).queryByLabelText(/Anotações/i)).not.toBeInTheDocument();
+    const campoNome = within(ficha).getByLabelText('Nome');
+    await user.clear(campoNome);
+    await user.type(campoNome, 'Lead Renomeado');
+    await user.click(within(ficha).getByRole('button', { name: 'Salvar Alterações' }));
+    await within(regiao('Novos Leads')).findByText('Lead Renomeado');
+
+    const lido = (await api.get('/leads?status=NOVO')).data.find((lead: { nome: string }) => lead.nome === 'Lead Renomeado');
     expect(lido.anotacoes).toBe('Prefere contato à tarde');
   });
 

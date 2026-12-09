@@ -174,4 +174,23 @@ describe('adaptador local da demo', () => {
     expect(criado.data.nome).toBe('Maria Teste');
     expect((await todosOsLeads()).length).toBe(11);
   });
+
+  // A ficha com histórico não tem campo de anotações (AC S1.8): elas se gravam pela rota do lead,
+  // e a edição da ficha, que não as envia, as deixa como estão.
+  it('[C19] PATCH /leads/{id} com anotacoes grava o texto, sem anotacoes o mantém e com texto vazio o apaga', async () => {
+    const lerAnotacoes = async () => (await todosOsLeads()).find((lead) => lead.id === 'demo-lead-01')?.anotacoes;
+    const antes = await lerAnotacoes();
+    expect(antes).not.toBe('Prefere contato à tarde');
+
+    await api.patch('/leads/demo-lead-01', { nome: 'Mariana Costa', telefone: '(11) 97777-6655', anotacoes: 'Prefere contato à tarde' });
+    expect(await lerAnotacoes()).toBe('Prefere contato à tarde');
+
+    // o corpo que a ficha envia: sem a chave anotacoes
+    await api.patch('/leads/demo-lead-01', { nome: 'Mariana Editada', telefone: '(11) 97777-6655' });
+    expect(await lerAnotacoes()).toBe('Prefere contato à tarde');
+    expect((await todosOsLeads()).find((lead) => lead.id === 'demo-lead-01')?.nome).toBe('Mariana Editada');
+
+    await api.patch('/leads/demo-lead-01', { nome: 'Mariana Editada', telefone: '(11) 97777-6655', anotacoes: '' });
+    expect(await lerAnotacoes()).toBe('');
+  });
 });
