@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/Input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { CPFInput } from "@/components/ui/CPFInput";
 import { StatusAdsDaVenda } from "@/components/StatusAdsDaVenda";
+import { useEmDemo } from "@/demo/DemoContext";
+import { TEXTO_GOOGLE_AGENDA_DA_DEMO } from "@/demo/planos";
 import { CampoOrigem } from "@/components/CampoOrigem";
 import type { EstadoDasOrigens } from "@/hooks/useOrigens";
 import { useFlag } from "@/hooks/useFlag";
@@ -915,6 +917,7 @@ function AbaAtividades({
   onConcluirMovimento?: (corpo: { tipo: string; descricao: string; vence_em: string; duracao_min?: number; lembrar_antes_min?: number; google_agenda?: boolean }) => Promise<void>;
   onMudou?: () => void;
 }) {
+  const emDemo = useEmDemo();
   const pedido = useRef(0);
   const geracao = useRef(0);
   const enviando = useRef(false);
@@ -1286,6 +1289,7 @@ function AbaAtividades({
               {LEMBRETES_DE_ATIVIDADE.map((opcao) => <option key={opcao.rotulo} value={opcao.valor}>{opcao.rotulo}</option>)}
             </select>
           </div>
+          {emDemo && !editando && <p className="text-xs text-gray-600">{TEXTO_GOOGLE_AGENDA_DA_DEMO}</p>}
           {agendaLigada && !editando && (
             <div>
               <label className="flex items-center gap-2 text-sm font-bold text-gray-800">

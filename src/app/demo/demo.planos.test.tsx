@@ -143,6 +143,32 @@ describe('demonstração do CRM, S5: configurações', () => {
 });
 
 describe('demonstração do CRM, S5: integrações desligadas nas telas', () => {
+  it('[C64] no formulário da consulta, com as flags de D13, o lugar de "Adicionar ao Google Agenda" mostra o texto da aba Google Agenda e não tem caixa de marcar', async () => {
+    const user = userEvent.setup();
+    abrirQuadro();
+    await quadroPronto();
+    // Sem trocar as flags: o visitante arrasta para Agendados e a ficha abre na consulta.
+    await act(async () => {
+      await dnd.onDragEnd!({ type: 'DEFAULT', draggableId: 'demo-lead-01', source: { droppableId: 'NOVO', index: 0 }, destination: { droppableId: 'AGENDADO', index: 0 } });
+    });
+    const formulario = await screen.findByRole('dialog', { name: 'Nova atividade' });
+    expect(within(formulario).getByText(TEXTO_AGENDA)).toBeInTheDocument();
+    expect(within(formulario).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(formulario).queryByText(/Adicionar ao Google Agenda|Sincronizar com o Google Calendar/)).not.toBeInTheDocument();
+    await user.click(within(formulario).getByRole('button', { name: /Fechar|Cancelar/ }));
+
+    // O mesmo formulário aberto pelo botão "Nova atividade" da ficha, em outro lead.
+    const ficha = await screen.findByRole('dialog', { name: 'Ficha do lead' });
+    await user.click(within(ficha).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ficha do lead' })).not.toBeInTheDocument());
+    const outra = await abrirFicha(user, 'Paulo Henrique Souza');
+    await user.click(within(outra).getByRole('tab', { name: 'Atividades' }));
+    await user.click(within(outra).getByRole('button', { name: 'Nova atividade' }));
+    const segundo = await screen.findByRole('dialog', { name: 'Nova atividade' });
+    expect(within(segundo).getByText(TEXTO_AGENDA)).toBeInTheDocument();
+    expect(within(segundo).queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('[C64] no modal de agendar o lugar de "Adicionar ao Google Agenda" mostra o texto da aba Google Agenda e não tem caixa de marcar', async () => {
     // O modal de agendar só aparece sem a flag de atividades (D13 a deixa ligada): a leitura das
     // flags é trocada só aqui, e o módulo local continua respondendo as rotas.
