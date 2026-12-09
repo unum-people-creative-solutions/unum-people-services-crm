@@ -331,7 +331,7 @@ describe('demonstração do CRM, S1', () => {
     expect(screen.getByText('CPF inválido')).toBeInTheDocument();
   });
 
-  it('[C19] editar nome, telefone, e-mail, CPF, nascimento e origem de um lead pela ficha mostra o valor novo na ficha, e o nome novo no card', async () => {
+  it('[C19] editar nome, telefone, e-mail, CPF, nascimento, origem e anotações de um lead pela ficha mostra os 7 valores novos na ficha, e o nome novo no card', async () => {
     const user = userEvent.setup();
     abrir();
     await quadroPronto();
@@ -348,6 +348,7 @@ describe('demonstração do CRM, S1', () => {
     await trocar('WhatsApp', '11977776655');
     fireEvent.change(within(ficha).getByLabelText('Data de Nascimento'), { target: { value: '1990-05-17' } });
     await user.selectOptions(within(ficha).getByLabelText('Origem'), 'Facebook');
+    await trocar('Anotações', 'Prefere ligação depois das 18h');
     await user.click(within(ficha).getByRole('button', { name: 'Salvar Alterações' }));
 
     await within(regiao('Novos Leads')).findByText('Mariana Editada');
@@ -360,12 +361,12 @@ describe('demonstração do CRM, S1', () => {
     expect(within(reaberta).getByLabelText('WhatsApp')).toHaveValue('(11) 97777-6655');
     expect(within(reaberta).getByLabelText('Data de Nascimento')).toHaveValue('1990-05-17');
     expect(within(reaberta).getByLabelText('Origem')).toHaveValue('Facebook');
+    expect(within(reaberta).getByLabelText('Anotações')).toHaveValue('Prefere ligação depois das 18h');
   });
 
-  // A ficha com histórico (crm-interacoes, ligada em D13) não tem campo de anotações: o leadSchema dela
-  // as omite, como no CRM com login. A tela só as recebe no Novo Lead Manual, e salvar a ficha não as apaga.
-  // A gravação delas pela rota é provada no [C19] de src/demo/demo.api.test.ts.
-  it('[C19] as anotações digitadas em Novo Lead Manual ficam no lead, e salvar a ficha com outro nome não as apaga', async () => {
+  // Sob /demo a aba Dados da ficha tem o campo Anotações (AC S1.8); na conta com login a ficha com histórico
+  // segue sem ele (kanban.interacoes.test.tsx). A rota é provada no [C19] de src/demo/demo.api.test.ts.
+  it('[C19] as anotações digitadas em Novo Lead Manual aparecem no campo da ficha, e apagá-las pela ficha deixa o campo vazio', async () => {
     const user = userEvent.setup();
     abrir();
     await quadroPronto();
@@ -378,15 +379,16 @@ describe('demonstração do CRM, S1', () => {
     await within(regiao('Novos Leads')).findByText('Lead com Anotações');
 
     const ficha = await abrirFicha(user, 'Lead com Anotações');
-    expect(within(ficha).queryByLabelText(/Anotações/i)).not.toBeInTheDocument();
-    const campoNome = within(ficha).getByLabelText('Nome');
-    await user.clear(campoNome);
-    await user.type(campoNome, 'Lead Renomeado');
+    const campo = within(ficha).getByLabelText('Anotações');
+    expect(campo).toHaveValue('Prefere contato à tarde');
+    await user.clear(campo);
     await user.click(within(ficha).getByRole('button', { name: 'Salvar Alterações' }));
-    await within(regiao('Novos Leads')).findByText('Lead Renomeado');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Ficha do lead/i })).not.toBeInTheDocument());
 
-    const lido = (await api.get('/leads?status=NOVO')).data.find((lead: { nome: string }) => lead.nome === 'Lead Renomeado');
-    expect(lido.anotacoes).toBe('Prefere contato à tarde');
+    const reaberta = await abrirFicha(user, 'Lead com Anotações');
+    expect(within(reaberta).getByLabelText('Anotações')).toHaveValue('');
+    const lido = (await api.get('/leads?status=NOVO')).data.find((lead: { nome: string }) => lead.nome === 'Lead com Anotações');
+    expect(lido.anotacoes ?? '').toBe('');
   });
 
   it('[C20] apagar um lead e confirmar tira o card do quadro; apagar e cancelar deixa o card', async () => {
